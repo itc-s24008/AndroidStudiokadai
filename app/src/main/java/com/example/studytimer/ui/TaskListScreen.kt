@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -28,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.studytimer.data.StudyTask
-import androidx.compose.foundation.layout.navigationBarsPadding
 
 @Composable
 fun TaskListScreen(
@@ -47,12 +47,33 @@ fun TaskListScreen(
         mutableStateOf(false)
     }
 
+    // 1件削除用
     var taskToDelete by remember {
         mutableStateOf<StudyTask?>(null)
     }
 
+    // 完了済み一括削除用
+    var showDeleteCompletedDialog by remember {
+        mutableStateOf(false)
+    }
+
+    // 完了済みタスクの表示切り替え
+    var showCompleted by remember {
+        mutableStateOf(false)
+    }
+
+    // 完了件数
     val completedCount = tasks.count {
         it.isCompleted
+    }
+
+    // 表示するタスク
+    val displayedTasks = if (showCompleted) {
+        tasks
+    } else {
+        tasks.filter {
+            !it.isCompleted
+        }
     }
 
     Column(
@@ -68,6 +89,7 @@ fun TaskListScreen(
             modifier = Modifier.padding(bottom = 20.dp)
         )
 
+        // 学習内容入力
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -106,6 +128,7 @@ fun TaskListScreen(
             }
         }
 
+        // 入力エラー
         if (showError) {
             Text(
                 text = "学習内容を入力してください",
@@ -119,16 +142,38 @@ fun TaskListScreen(
         }
 
         Spacer(
-            modifier = Modifier.height(16.dp)
+            modifier = Modifier.height(8.dp)
         )
 
+        // 完了済みタスクの表示切り替え
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Checkbox(
+                checked = showCompleted,
+                onCheckedChange = {
+                    showCompleted = it
+                }
+            )
+
+            Text(
+                text = "完了したタスクを表示しますか"
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
+
+        // タスク一覧
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             items(
-                items = tasks,
+                items = displayedTasks,
                 key = { it.id }
             ) { task ->
 
@@ -143,6 +188,7 @@ fun TaskListScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
+                        // 完了チェック
                         Checkbox(
                             checked = task.isCompleted,
                             onCheckedChange = {
@@ -150,6 +196,7 @@ fun TaskListScreen(
                             }
                         )
 
+                        // 学習内容
                         Text(
                             text = task.title,
                             modifier = Modifier
@@ -170,6 +217,7 @@ fun TaskListScreen(
                                 }
                         )
 
+                        // 開始
                         Button(
                             onClick = {
                                 onStartTask(task)
@@ -182,6 +230,7 @@ fun TaskListScreen(
                             modifier = Modifier.padding(2.dp)
                         )
 
+                        // 削除
                         OutlinedButton(
                             onClick = {
                                 taskToDelete = task
@@ -198,11 +247,13 @@ fun TaskListScreen(
             modifier = Modifier.height(8.dp)
         )
 
+        // 件数表示
         Text(
             text = "完了：${completedCount}件 / 全体：${tasks.size}件",
             style = MaterialTheme.typography.bodyLarge
         )
 
+        // 全件完了メッセージ
         if (
             tasks.isNotEmpty() &&
             completedCount == tasks.size
@@ -221,11 +272,12 @@ fun TaskListScreen(
             modifier = Modifier.height(8.dp)
         )
 
+        // 完了済み一括削除
         if (completedCount > 0) {
 
             OutlinedButton(
                 onClick = {
-                    onDeleteCompleted()
+                    showDeleteCompletedDialog = true
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -233,6 +285,7 @@ fun TaskListScreen(
             }
         }
 
+        // 1件削除確認ダイアログ
         if (taskToDelete != null) {
 
             AlertDialog(
@@ -241,7 +294,7 @@ fun TaskListScreen(
                 },
 
                 title = {
-                    Text("学習項目の削除")
+                    Text("学習項目を削除")
                 },
 
                 text = {
@@ -271,6 +324,49 @@ fun TaskListScreen(
                     OutlinedButton(
                         onClick = {
                             taskToDelete = null
+                        }
+                    ) {
+                        Text("キャンセル")
+                    }
+                }
+            )
+        }
+
+        // 完了済み一括削除確認ダイアログ
+        if (showDeleteCompletedDialog) {
+
+            AlertDialog(
+                onDismissRequest = {
+                    showDeleteCompletedDialog = false
+                },
+
+                title = {
+                    Text("完了済みを削除")
+                },
+
+                text = {
+                    Text(
+                        "完了済みの学習項目をすべて削除しますか？"
+                    )
+                },
+
+                confirmButton = {
+
+                    Button(
+                        onClick = {
+                            onDeleteCompleted()
+                            showDeleteCompletedDialog = false
+                        }
+                    ) {
+                        Text("削除")
+                    }
+                },
+
+                dismissButton = {
+
+                    OutlinedButton(
+                        onClick = {
+                            showDeleteCompletedDialog = false
                         }
                     ) {
                         Text("キャンセル")
